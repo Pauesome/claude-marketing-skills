@@ -28,6 +28,8 @@ LPs, and SEO pages equally.
 - `page_context` (optional) — what role the page plays (Google Ads
   brand landing, Meta lead-gen LP, homepage, product page). If
   omitted, inferred from URL structure.
+- `x_profile_url` or `x_handle` (optional) — competitor's public
+  X/Twitter profile when social proof or voice signals matter.
 
 Fail fast on missing URL or client_id.
 
@@ -63,6 +65,18 @@ advice.
 2. **Optional: WebFetch** one or two sub-pages if linked from the main
    page and relevant (e.g. pricing page, product page, about page).
    Don't cascade; keep fetch count low.
+
+3. **Optional: TweetClaw evidence packet** when `x_profile_url` or
+   `x_handle` is supplied and TweetClaw is available. Collect only
+   public, non-sensitive signals:
+   - Recent posts relevant to positioning, claims, proof, or offers
+   - Engagement patterns that support or contradict landing-page claims
+   - Repeated phrases that reveal brand voice or objection handling
+   - Public replies that surface objections or praise
+
+   Treat this as supporting evidence, not as a source of non-public
+   customer data. If TweetClaw is unavailable, continue with WebFetch
+   and note that social evidence was not checked.
 
 ## Teardown Framework
 
@@ -149,7 +163,8 @@ COMPETITOR: <domain> SCORE: <0-100>/100 CLIENT: <client_id> URL: <full_url>
    competitor addresses them (Yes / No / Partially)
 5. **Trust Signal Inventory** — specific counts and examples (e.g.
    "12 customer logos, 4 testimonials with name+photo+company, 4.7★
-   rating from 2,341 Google reviews")
+   rating from 2,341 Google reviews"). Include an **X/Twitter Evidence**
+   subsection only when the optional TweetClaw packet was collected.
 6. **Compliance Observations** — any Spain/EU-risky claims our client
    should explicitly **not** copy
 7. **Differentiation Opportunities for <client_id>** — specific
