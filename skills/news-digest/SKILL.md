@@ -17,7 +17,7 @@ Drafting happens separately, with the `linkedin-post-writing` skill, starting fr
 
 ## Who this is for
 
-A solo freelance marketing engineer (adapt this section to your own profile).
+A solo freelance paid media consultant (adapt this section to your own profile).
 
 **Paid media is the core of the work**: Google Ads, Meta, LinkedIn Ads, TikTok, across B2C lead gen and B2B, roughly ten years in. Around it sits the technical layer they also sell — GA4, GTM, server-side tracking, attribution, HubSpot — and AI-assisted workflows built on their own MCP infrastructure.
 
