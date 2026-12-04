@@ -41,7 +41,7 @@ Read `clients/briefs/<client_id>.md`. Key signals:
   stems from non-brand campaigns matching brand queries. Brief should
   say which campaigns are brand-only.
 - **Multi-location or multi-product structure** — clients with parallel
-  campaigns per product (e.g. LeadGenCo's lead-product vs Renta Vitalicia)
+  campaigns per product (e.g. LeadGenCo's lead-product vs Product C)
   often have legitimate overlap that is NOT cannibalization. Brief
   should flag acceptable overlap.
 - **PMax presence** — PMax campaigns consume queries from Search
@@ -105,7 +105,7 @@ possible via Google Ads support or via the 2024 "campaign negative
 keywords for PMax" feature). Alternatively, add brand exclusions.
 
 ### 3. Product overlap
-Two Search campaigns (e.g. "lead-product" and "Renta Vitalicia")
+Two Search campaigns (e.g. "lead-product" and "Product C")
 match the same generic query ("vender casa manteniendo uso"). Brief
 must decide which campaign owns generic queries.
 

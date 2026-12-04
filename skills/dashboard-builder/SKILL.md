@@ -29,6 +29,31 @@ or extend the script in a separate session (don't fork inline).
 
 No mid-skill prompts. Fail fast on missing required inputs.
 
+## Per-client dashboards (CRITICAL — read before running)
+
+The dashboard-app is **multi-component, not multi-tenant-of-one-component**.
+Three components live in `dashboard-app/components/`:
+
+| client slug | component | data shape | terminology |
+|---|---|---|---|
+| `leadgenco` | `LeadGenCoDashboard.tsx` | legacy `DashboardData` (`precali`/`cuali`/`won` keys) | "Pre-cualificados", "Cualificados", "CpPreC", "CPCuali", "Mandato" |
+| `saasco` | `SaaSCoDashboard.tsx` | `SaaSCoData` (`demos`/`won` keys, no `cuali`) | "Demos", "Coste / Demo" |
+| anything else | generic `Dashboard.tsx` | legacy `DashboardData` with stage labels read from config | resolved from `kpis.precali_label` / `kpis.cuali_label` |
+
+Routing is in `dashboard-app/app/[client]/page.tsx`. The `build-dashboard-snapshot.ts` script branches on `client.id === "saasco"` and emits the SaaSCo shape via `toSaaSCoShape()`. Every other client stays on the legacy shape.
+
+**Don't conflate stage names across clients.** SaaSCo's "demo" is **not** LeadGenCo's "pre-cualificado". A demo is a scheduled meeting; a pre-cualificado is a soft sales-qualification. Mapping them to the same UI slot is a business-modelling error and was fixed in commit `84645b2`. If a future client's vocabulary diverges (e.g. "trial signup", "MQL"), add a per-client component and per-client data-shape branch — don't reuse another client's component just because the metric counts are similar.
+
+## SaaSCo-specific behaviour
+
+When `client_id === "saasco"`, the build script applies three SaaSCo-only transforms — they are NOT generic and NOT controlled by config (yet):
+
+1. **Inbound-only filter.** Drops every row where `normalized_value === "offline"` or `raw_value` matches an offline marker (`-`, `null`, empty). These are SDR / CRM_UI / outbound contacts, not inbound leads. For SaaSCo 1y window this strips ~8.5k rows out of ~10.5k. Other clients keep offline counted.
+2. **Source dedupe.** `buildSourceTotals` groups by `normalized_value` so `linkedin` + `linkedin-ads` collapse to one row. `transformSources` calls `aggregateBySeries` for the same reason. Other clients keep raw rows.
+3. **Renamed JSON keys.** `total_precali` → `total_demos`, `cp_precali` → `cp_demo`, `pct_precali` → `pct_demos`, `precali_label` → `demo_label`. Funnel rows have `demos` instead of `precali`. Cuali fields stripped entirely. The component `saascoToGeneric` adapter remaps back to `precali` internally so the rollup utilities keep working.
+
+If a second client needs the same inbound-only behaviour, promote the gate from `client.id === "saasco"` to a config flag (`hubspot.dashboard.exclude_offline: true` etc.) — don't hardcode a second slug.
+
 ## Step 1 — Three-file context load
 
 Always read all three before doing anything else (project rule):
@@ -155,21 +180,73 @@ memory captures the *meta* (decisions / context), not the metrics.
   never run a delete or "fix" past data.
 - **Cron-friendly.** All inputs gathered up-front; if missing, exit
   with a single error.
+- **Respect per-client vocabulary.** Use the rendered stage label
+  (`kpis.precali_label` / `cuali_label` / `demo_label` / `won_label`)
+  in commentary and DASHBOARD-NOTES.md, never the slot key. A note
+  saying "pre-cualificados doubled" is wrong on a SaaSCo dashboard
+  even when `total_precali` (internal alias for demos) is what doubled.
+- **Don't widen SaaSCo-only behaviour silently.** The `client.id === "saasco"` gates in the build script are intentional. If a different client report looks "off" because it includes offline contacts or has duplicate `linkedin` rows, that is its current expected behaviour. Promote to config before changing it.
+
+## Recently added (rebuild a snapshot to populate)
+
+These shipped after older snapshots were saved. An existing Postgres snapshot **won't** show them until you re-run build + save — the components fall back gracefully when the field is absent, so a stale snapshot looks "missing the feature", not broken.
+
+- **Cohort retention triangle** (`cohort_matrix`, V5). Monthly-cohort × monthly-offset Lead→Pre-cualificado grid with a volume/% toggle, rendered by `LeadGenCoDashboard.tsx` as `CohortTriangle`. Built by `scripts/lib/cohort-matrix.ts` for any client whose prequalified marker has a `date_property` + a `property_equals` flag (LeadGenCo: `meeting_date_last` + `lead_precualificado`). Offset = calendar months from `createdate` to the precali date. `months_elapsed` per row drives right-censoring (greyed cells). Source of truth for the precali date is the marker's `date_property`, NOT a derived/aggregate field — same basis as `scripts/leadgenco-conversion-lag.ts`.
+
+## Editing the dashboard-app components (not this skill's job, but read first)
+
+This skill is orchestration-only. When a task actually requires editing `dashboard-app/components/*` or `lib/rollup.ts` (a separate dev session), the non-obvious contracts live in **CLAUDE.md → Dashboard pipeline → Cross-cutting filter rule** and the gotchas list. The two that bite hardest:
+
+1. **Funnel rows carry no source/campaign label.** Filtering a source narrows spend but NOT the label-less funnel unless you re-aggregate via `deriveFilteredFunnel(funnelTotal, sourcesDaily, campaignsDaily, controls.sources, controls.campaigns)`. Skipping it gives `CPL = filtered_spend / total_leads`. Apply in all three components, feed to `rollupFunnel` + `computeKpis`.
+2. **Tables under a granularity section must bucket by granularity** (`computeSpendTable`), never a hardcoded month.
+
+## Known limitations (Phase B candidates)
+
+The current pipeline doesn't yet handle these — flag in `DASHBOARD-NOTES.md` as limitations rather than hand-rolling:
+
+- **MQL / SQL stages** without explicit `pipeline.stage_markers[]` entries. HubSpot's `lifecyclestage = "marketingqualifiedlead"` and `"salesqualifiedlead"` are not auto-detected.
+- **Won amount (€)** aggregation for contact-centred pipelines. The `won` count works (via `customer` lifecyclestage marker); `revenue` is on associated deals only.
+- **Calls metric.** `Call Count` / `num_contacted_notes` not surfaced. Reference dashboards (e.g. SaaSCo's Looker) treat Calls as a top-strip KPI alongside Leads / Demos.
+- **Custom dimensions** beyond `utm_source` / `utm_campaign`: `web_source` (lead-magnet origin), `contact_owner`, `tipo_lead` (Cliente / Partner). Not exposed by `getHubSpotSourceAttribution`.
+- **Partner exclusion** at funnel level. SaaSCo's reference dashboard hides `tipo_lead = "Partner"` from the leads-by-channel view.
+- **Prior-year overlay** on totals charts.
+- **Monthly budget goal vs actual + EOM projection.** Currently only actual spend is rendered.
+
+## Sibling tabs + refreshing everything
+
+This skill builds the **funnel/performance** tab only (which also carries the EOM `forecast` block — `scripts/lib/forecast.ts`). The dashboard-app has three more decoupled tabs, each with its own Postgres table + build/save scripts + cadence (same pattern, separate pipelines):
+
+| Tab | Route | Table | Build / save scripts |
+|---|---|---|---|
+| Funnel / performance | `/[client]` | `dashboard_snapshots` | `build/save-dashboard-snapshot.ts` |
+| Website behaviour | `/[client]/website` | `website_snapshots` | `build/save-website-snapshot.ts` |
+| Creative fatigue | `/[client]/creative` | `creative_snapshots` | `build/save-creative-snapshot.ts` |
+| Conversion gap | `/[client]/reconciliation` | `reconciliation_snapshots` | `build/save-reconciliation-snapshot.ts` |
+
+To rebuild **all four at once** from the terminal: `./scripts/refresh-dashboard.sh <client>` (funnel 53wk, website 90d, creative 30d, reconciliation 30d; `WEB_DAYS`/`CRE_DAYS`/`REC_DAYS` overridable; each tab independent — one failing doesn't abort the rest; best-effort `schema.sql` apply when psql + `DATABASE_URL` are present).
+
+New tables must exist in Neon before first save — `psql "$DATABASE_URL" -f dashboard-app/db/schema.sql` (idempotent) or paste the `create table` block in the Neon SQL editor. **Builds run MCP-side (local), never on Vercel** — the parent adapter graph busts Vercel's function size limit and the service layer isn't bundled there.
 
 ## Architecture (for reference)
 
 ```
 .claude/skills/dashboard-builder/SKILL.md         (this file — orchestration)
 scripts/build-dashboard-snapshot.ts               (canonical fetch + aggregate)
+  └── client.id === "saasco" → toSaaSCoShape() (rename precali→demos, drop cuali)
 scripts/save-dashboard-snapshot.ts                (Postgres insert)
 dashboard-app/                                    (Next.js viewer, deployed to Vercel)
+├── components/LeadGenCoDashboard.tsx                 (legacy hardcoded labels)
+├── components/SaaSCoDashboard.tsx               (SaaSCoData → adapter → rollup)
+├── components/Dashboard.tsx                      (generic, label-driven)
+├── app/[client]/page.tsx                         (routes by slug)
 └── reads dashboard_snapshots table at view time
 └── rolls up daily → user-selected granularity
 └── filters by date range / sources / campaigns
 ```
 
-The script and the dashboard-app share a contract: V2 daily blob shape
-defined in `dashboard-app/lib/types.ts` (`funnel_daily`, `sources_daily`,
-`campaigns_daily`, plus pre-aggregated `kpis` and `sources` for the
-default-view fast path). When that contract changes, both sides update
-in lockstep.
+Two shared contracts between the build script and the dashboard-app:
+
+1. **Legacy shape** — `DashboardData` in `dashboard-app/lib/types.ts` (`funnel_daily`, `sources_daily`, `campaigns_daily`, plus `kpis` with `total_precali`/`total_cuali` and `sources` for the default-view fast path, and optional `cohort_matrix` for the retention triangle). Used by LeadGenCo + every generic client.
+2. **SaaSCo shape** — `SaaSCoData` in the same file (`total_demos`/`cp_demo`/`pct_demos`/`demo_label`, no cuali fields). Emitted only when `client.id === "saasco"`.
+
+When either contract changes, both sides update in lockstep. The SaaSCo adapter `saascoToGeneric` inside `SaaSCoDashboard.tsx` is the integration seam — keep it pure and small so future renames are surgical.

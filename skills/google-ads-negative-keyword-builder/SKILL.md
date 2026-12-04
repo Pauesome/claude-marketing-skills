@@ -37,13 +37,13 @@ Read `clients/briefs/<client_id>.md`. Critical context:
 
 - **Product / service name** — to distinguish legitimate converting
   queries from lookalikes (LeadGenCo: "leadgenco bebé" or "leadgencolliw" are
-  ambiguous; "leadgenco nuda propiedad" is product; "leadgenco offers jobs"
+  ambiguous; "leadgenco Product B" is product; "leadgenco offers jobs"
   is Empleo theme)
 - **Competitor names** — for the Competencia theme
 - **Adjacent-but-wrong products** — e.g. LeadGenCo should NOT match on
-  "hipoteca inversa" queries (different product, different regulator);
-  Ferrer-Ponseti audio should not match "ponseti clubfoot" (medical
-  procedure, same surname)
+  queries for an adjacent product (different product, different regulator);
+  a brand should not match an unrelated medical term that shares its
+  name
 - **Regulatory sensitivities** — financial-services clients must
   block "prestamos", "deuda", "morosos" themes unless the product
   actually covers those use cases

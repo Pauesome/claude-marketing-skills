@@ -33,7 +33,7 @@ Fail fast on missing input.
 
 Read `clients/briefs/<client_id>.md` + `state/<client_id>.md` + top 10 of
 `logs/<client_id>.md`. The brief tells you which pages drive revenue
-(paid-campaign landing pages, Hipoteca Inversa angle for LeadGenCo) — score
+(paid-campaign landing pages, Product A angle for LeadGenCo) — score
 those harder. Sector also matters: a real-estate site with `disallow: /`
 is critical; a static brochure site less so.
 
