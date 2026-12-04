@@ -141,14 +141,32 @@ client reports revenue with IVA included, divide by 1.21 before using it here.
 
 ## Kill / Scale Rules
 
+**Creative-level kill and scale decisions are not made here.** They are owned by
+`scripts/lib/creative-scaling.ts` — an exact Poisson test where the threshold is
+a function of cumulative spend, so it is trigger-happy at neither low nor high
+spend. See `.claude/references/paid-media-diagnostics.md` §6 for the decision
+table.
+
+Three fixed rules previously lived here and were deleted, because each
+contradicted that model:
+
+| Deleted rule | Why |
+|---|---|
+| `Creative kill: CTR < 50% of benchmark, ≥1 000 imps` | CTR-based kill on a lead objective, at a volume below any significance gate, against an industry benchmark that the statistical-hygiene rules forbid |
+| `3× Kill: CPA > 3 × target, ≥7d ≥20 clicks` | Fixed multiplier. The Poisson threshold varies with spend; a flat 3× fires too early at low spend and far too late at high spend |
+| `Ready to scale: ≥50 conv/week` | Inert at these volumes, and budget changes escalate to a human regardless |
+
+Still valid — these are pacing/operational conventions, not statistical verdicts:
+
 | Rule | Threshold | Data required | Action |
 |---|---|---|---|
-| 3× Kill | CPA > 3 × target | ≥ 7 days, ≥ 20 clicks | Pause |
 | No-conv kill | 0 conversions | ≥ €80 spend or ≥ 50 clicks | Pause and diagnose |
-| Creative kill | CTR < 50% of platform benchmark | ≥ 1 000 impressions | Kill creative |
 | ROAS kill | ROAS < 50% of target | ≥ 14 days | Cut budget 50% or pause |
 | 20% Scale | Budget increase | Any scale event | Cap at +20% per change; wait 3–5 days before next |
-| Ready to scale | CPA under target 2+ weeks AND ≥ 50 conv/week AND no fatigue | — | Scale +20% |
+
+Note the 20% Scale rule constrains *how* a budget change is executed once a
+human has approved it. It does not authorise one — under the action boundary,
+changing an ad set's budget size is always an escalation.
 
 ---
 

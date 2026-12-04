@@ -33,7 +33,7 @@ Fail fast on missing `client_id`.
 Read `clients/briefs/<client_id>.md`:
 
 - **Business hours**: B2B clients (SaaSCo) should expect weekday
-  9–18h outperformance; B2C (Ferrer-Ponseti, WellnessBrand) expect
+  9–18h outperformance; B2C (AudioCo, WellnessBrand) expect
   evening/weekend peaks. Brief sets the expectation baseline.
 - **Sales coverage**: if the client's sales team only responds to
   calls 9–18h and call extensions are the primary conversion, ads

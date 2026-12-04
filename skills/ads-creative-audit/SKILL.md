@@ -1,11 +1,12 @@
 ---
 name: ads-creative-audit
 description: >
-  Cross-platform creative quality audit for Spanish clients. Detects Meta
-  creative fatigue (CTR decline > 20% over 14 days), Andromeda similarity
-  risk, LinkedIn Thought Leader adoption, format diversity gaps, and refresh
-  cadence violations. Activate when user says "creative audit", "ad creative
-  review", "creative fatigue", "creative quality", or asks to review ads visually.
+  Cross-platform creative quality audit for Spanish clients. Reports creative
+  fatigue and scaling verdicts from the canonical modules, plus Andromeda
+  similarity risk, LinkedIn Thought Leader adoption, format diversity gaps, and
+  refresh cadence violations. Activate when user says "creative audit", "ad
+  creative review", "creative fatigue", "creative quality", or asks to review
+  ads visually.
 ---
 
 # Cross-Platform Creative Audit — Spain
@@ -52,12 +53,15 @@ Volume                15%
 - **CR-01** Format diversity ≥ 3 formats active (image, video, carousel,
   collection) — High
 - **CR-02** ≥ 5 creatives per ad set — High
-- **CR-03** Fatigue: compute CTR for each ad in the first 14 days vs the most
-  recent 14 days; flag any ad with spend > €100 whose CTR dropped > 20% — Critical
+- **CR-03** Fatigue + scaling zone: read both verdicts from the canonical
+  modules (see "Creative Verdicts" below). Never recompute — Critical
 - **CR-04** Andromeda diversity: review top-20 enriched creatives; flag
   accounts whose visual / concept overlap suggests > 60% similarity (same hook,
   same product shot, same layout with colour swaps) — High
-- **CR-05** Hook within first 1–3 s (video frames from enriched creatives) — High
+- **CR-05** Hook strength — measure it, don't eyeball it. `hook_rate` =
+  `video_view` / impressions; `hold_rate` = `thruplay` / `video_view`. Read
+  against the account's own baseline. Use frames only to explain *why* a hook
+  rate is low, never to assert that it is — High
 - **CR-06** UGC / testimonial content tested — Medium
 - **CR-07** Headline ≤ 40 chars, primary text ≤ 125 chars (inspect metadata) — Medium
 - **CR-08** Refresh cadence 14–21 days on high-spend ad sets — High
@@ -85,22 +89,56 @@ After scoring each platform individually, produce a synthesis:
 - **Production priority list** — next 5 creatives to produce, ranked by expected
   impact (fatigue replacement first, then format gaps, then Andromeda diversity)
 
-## Fatigue Detection Algorithm
+## Creative Verdicts — do not compute these here
 
-For each Meta ad with spend > €100 in the period:
+Two orthogonal axes, both owned by code. See
+`.claude/references/paid-media-diagnostics.md` §6 for the decision table.
 
-```
-ctr_early  = (clicks first 14 days) / (impressions first 14 days)
-ctr_recent = (clicks last 14 days)  / (impressions last 14 days)
+| Axis | Question | Owner |
+|---|---|---|
+| **Level** | Is CPA distinguishable from target at this spend? | `scripts/lib/creative-scaling.ts` → KILL / WAIT / SCALE |
+| **Trend** | Is a currently-acceptable ad decaying? | `scripts/lib/creative-fatigue.ts` → healthy / watch / fatigued |
 
-IF ctr_early > 0 AND (ctr_early - ctr_recent) / ctr_early > 0.20
-  → flag as FATIGUED
-```
+Those modules are the **sole authority** for every threshold. This skill reports
+their verdicts and reasons about them — it never reimplements them, and never
+restates a number they own.
 
-Supporting signals (flag if any are true):
-- Frequency > 5 (prospecting) or > 12 (retargeting)
-- Impression volume flat or declining week-over-week despite unchanged budget
-- Ad age > 21 days on high-spend ad set
+Fatigue is a **replacement** trigger, never a kill trigger. `SCALE + fatigued` is
+the highest-value brief slot: clone the angle, fresh execution.
+
+On Meta, confirm a fatigue verdict with the three-signal composite in
+`.claude/references/meta-diagnostics.md` — frequency is primary, corroborated by
+link-CTR decline and distribution decline at flat budget.
+
+## Video assets: Drive is the source, Meta is the fallback
+
+Two routes reach a video, and which one works is a per-account fact.
+
+- **Drive (primary).** When the client sets `creatives.video_source_policy:
+  "drive_first"`, both the live-ad path and the sheet path first look for a file in
+  the client's Drive folder whose name matches the **ad name**
+  (`P014_UGC_01_02_Lidia.mp4` ↔ the ad of that name; the ad's market/objective
+  prefix is tolerated). Ambiguous matches fail closed — analysing the wrong
+  creative is worse than analysing none.
+- **Graph API (fallback).** Used when Drive has no confident match. On accounts
+  whose videos are **Page-owned** it returns `(#10) Application does not have
+  permission` for every asset, so it cannot be relied on.
+
+**Images are unaffected** — they come from the ad account and work fine. This is a
+video-only concern.
+
+**LeadGenCo is `drive_first`.** Its live-ad videos are Page-owned, so before Drive the
+live-ad path produced nothing but `(#10)` warnings. With Drive wired it returns
+full-resolution frames (verified 2026-08-18: 4 ads → 16 JPEG frames at 1080×1920,
+zero warnings).
+
+Do not treat a Drive miss as an error. The folder is a young workflow and does not
+hold the whole back catalogue, so older ads fall through to the Graph API and may
+genuinely have no retrievable video. Report that plainly and analyse on metrics and
+copy alone — **never describe a video you could not decode.**
+
+Do not rely on the sheet's stored `asset_url`: for LeadGenCo those cells hold expired
+Meta CDN links, and the sheet is not kept current.
 
 ## Output
 
@@ -123,7 +161,11 @@ Sections:
 
 ## Non-Negotiables
 
-- Never flag fatigue without actual time-series data — if a creative has
-  < €100 spend in the period, skip it (insufficient data)
+- Read fatigue and scaling verdicts from the canonical modules. Never
+  reimplement, never restate their thresholds
+- Never use all-clicks CTR — link clicks only (see core reference §1)
 - Reference `platform-specs.md` for format dimensions — never invent specs
 - Weight fatigue Critical, Andromeda diversity High — these drive most Meta decline
+- Concentration is measured over ad IDs, which is a **lower bound** on Meta:
+  visually similar ads share one Entity ID and one retrieval ticket. Record the
+  caveat with the number

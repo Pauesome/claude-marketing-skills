@@ -36,7 +36,7 @@ without them the diagnosis is generic.
 Read `clients/briefs/<client_id>.md` for:
 
 - Sector seasonality (LeadGenCo spikes in Jan/Sep around tax / retirement
-  planning; Ferrer-Ponseti spikes pre-Christmas and mid-summer; LeadGenCo
+  planning; AudioCo spikes pre-Christmas and mid-summer; LeadGenCo
   slumps in August)
 - Known event calendar: product launches, landing page changes,
   holidays (Semana Santa, August holiday, Black Friday)

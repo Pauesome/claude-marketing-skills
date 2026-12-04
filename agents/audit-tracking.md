@@ -36,14 +36,40 @@ If missing, return an error block and stop.
 - `get_gtm_variables` — confirm Consent Mode v2 variables exist
 - `audit_gtm_setup` — composite GTM audit
 - `get_ga_foundations` or individual GA4 calls — confirm GA4 conversion events
-- `get_meta_creative_metadata` — not useful here; skip
+- `get_google_ads_conversion_actions` — Google-side conversion config: which
+  actions are ENABLED vs HIDDEN/REMOVED, primary_for_goal, category (LEAD vs
+  PAGE_VIEW etc.), Enhanced-Conversions-for-leads on/off, accepted_customer_data_terms,
+  and `dead_enabled` (ENABLED actions with zero recent conversions = broken/mis-tagged).
+  Replaces the previously invisible Enhanced Conversions + conversion-action health.
+- `ads_get_dataset_quality` (official `meta-ads` MCP) — per-event EMQ
+  (`composite_score`, 0–10), per-match-key coverage %, and upload freshness,
+  grouped by channel (web / offline / crm / custom_attribution). Pass
+  `dataset_id` read from `clients/<id>.json` → `meta_ads.dataset_id`.
+  Low `composite_score` usually means missing match keys, so always report
+  `match_key_feedback` alongside the score — that list IS the fix.
+- `ads_get_dataset_stats` (official `meta-ads` MCP) — event volumes, max 28-day
+  lookback. Use `aggregation: "event_source"` to split BROWSER vs SERVER, which
+  is how you confirm a browser/server pair exists for the same event. Use
+  `event_source: "SERVER_ONLY"` + `event_name` to isolate CAPI coverage of one
+  event. Flag any event with zero volume that an active campaign optimises for.
+- Meta CAPI **ingestion** errors have no tool. Our `get_meta_dataset_errors` was
+  deleted (permanently `(#100) Permission Denied`), and `ads_get_errors` is a
+  different surface — delivery-blocking entity errors, not ingestion. Check
+  ingestion errors in the Events Manager UI and note the gap in the report.
+- `get_tiktok_dataset_quality` — TikTok Pixel + Events API status,
+  event_match_score (0–10 scale, mirrors Meta EMQ shape)
+- `get_tiktok_dataset_stats` — events per type / source. Confirm Pixel
+  and Events API both fire the same conversion events (dedup precondition)
+- `get_tiktok_dataset_errors` — TikTok ingestion errors (MISSING_VALUE,
+  MISSING_USER_INFO, schema mismatch)
 
 ## Cross-Platform Privacy Gate
 
 | Platform | Must-have | How to verify |
 |---|---|---|
-| Google Ads | gtag/GTM + Enhanced Conversions + Consent Mode v2 advanced | GTM tags list |
-| Meta Ads | Pixel + CAPI + CMP integration + EMQ ≥ 8 for Purchase | GTM + benchmarks |
+| Google Ads | gtag/GTM + Enhanced Conversions + Consent Mode v2 advanced | GTM tags list + `get_google_ads_conversion_actions` (EC-for-leads, dead actions, data terms) |
+| Meta Ads | Pixel + CAPI + CMP integration + EMQ ≥ 8 on the primary conversion + a browser/server pair on that same event | `ads_get_dataset_quality` + `ads_get_dataset_stats` (`aggregation: "event_source"`) |
+| TikTok Ads | Pixel + Events API + CMP integration + Event Match Score ≥ 6.0 + zero recurring errors > 50/period | `get_tiktok_dataset_quality` + `get_tiktok_dataset_errors` |
 | LinkedIn Ads | Insight Tag + CAPI (launched 2025) | GTM |
 | GA4 | gtag + conversion events defined | GA foundations call |
 | All EEA traffic | Consent Mode v2 advanced | GTM Consent Mode variables + server-side verification |
@@ -58,6 +84,7 @@ Conversions → **Critical** finding.
 |---|---|---|
 | Google Ads | 30–90 days (data-driven) | 1 day |
 | Meta Ads | 7 days | 1 day |
+| TikTok Ads | 7 days | 1 day |
 | LinkedIn Ads | 30 days | 7 days |
 
 Flag mismatches against these defaults.

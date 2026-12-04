@@ -141,8 +141,10 @@ running on.
 | YouTube | 4–8 weeks |
 | PMax asset group | 8–12 weeks, swap assets in place |
 
-Creative fatigue triggers (any one = refresh):
-- CTR declines > 20% over 14 days (Meta / Google)
-- Frequency > 5 (Meta prospecting) or > 12 (Meta retargeting)
-- Quality Score drops ≥ 2 points (Google)
-- Engagement rate drop > 30% (LinkedIn)
+Creative fatigue is **not defined here.** The refresh cadences above are format
+specs; the fatigue verdict is a computed decision owned by
+`scripts/lib/creative-fatigue.ts`, with the two-axis decision table in
+`.claude/references/paid-media-diagnostics.md` §6.
+
+This file previously restated a threshold, which is how the account ended up
+with five incompatible definitions of the same word. Cite the module.

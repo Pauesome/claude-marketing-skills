@@ -37,7 +37,7 @@ target is meaningless.
 Read `clients/briefs/<client_id>.md` for:
 
 - **Seasonality**: weight the pacing projection if the client has a
-  known seasonal spend curve (e.g. Ferrer-Ponseti front-loads
+  known seasonal spend curve (e.g. AudioCo front-loads
   December; LeadGenCo back-loads September/January). Plain linear pacing
   misleads in those cases.
 - **Pacing philosophy**: some clients want linear daily pacing

@@ -20,10 +20,14 @@ If missing, return an error block and stop — do **not** prompt.
 
 ## Read First
 
-1. `.claude/skills/meta-ads-deep-audit/SKILL.md`
-2. `.claude/references/benchmarks-spain.md`
-3. `.claude/references/compliance-eu-spain.md` — Meta EU Consent Policy + CMP requirements
-4. `.claude/references/platform-specs.md` — creative specs + Andromeda diversity
+1. `.claude/references/paid-media-diagnostics.md` — identity, decomposition,
+   gate order, creative axes, statistical gates. **Non-negotiable, read first.**
+2. `.claude/references/meta-diagnostics.md` — Meta driver map, structure rules,
+   dated platform facts
+3. `.claude/skills/meta-ads-deep-audit/SKILL.md`
+4. `.claude/references/benchmarks-spain.md`
+5. `.claude/references/compliance-eu-spain.md` — Meta EU Consent Policy + CMP requirements
+6. `.claude/references/platform-specs.md` — creative specs + Andromeda diversity
 
 ## Data Collection (parallel)
 
@@ -44,15 +48,50 @@ These dominate the score (severity ×5):
 - M-CR2 Creative fatigue — CTR decline > 20% over 14 days on high-spend ads
 - M-ST1 Learning Limited < 30%
 
-## Fatigue Detection (must use actual time-series)
+## Creative Verdicts (never recompute)
 
-For each ad with spend > €100:
-```
-ctr_early  = clicks_first_14d / impressions_first_14d
-ctr_recent = clicks_last_14d  / impressions_last_14d
-IF ctr_early > 0 AND (ctr_early - ctr_recent) / ctr_early > 0.20 → FATIGUED
-```
-Ads with < €100 spend in the period: skip, insufficient data.
+Read both axes from the canonical modules — see
+`.claude/references/paid-media-diagnostics.md` §6:
+
+- **Level** → `scripts/lib/creative-scaling.ts` → KILL / WAIT / SCALE
+- **Trend** → `scripts/lib/creative-fatigue.ts` → healthy / watch / fatigued
+
+Those modules own every threshold. Do not restate their numbers, and do not
+implement a second definition in the report.
+
+Confirm fatigue with the three-signal composite in `meta-diagnostics.md`:
+frequency primary, corroborated by link-CTR decline and distribution decline at
+flat budget.
+
+## Video assets: Drive is the source, Meta is the fallback
+
+Two routes reach a video, and which one works is a per-account fact.
+
+- **Drive (primary).** When the client sets `creatives.video_source_policy:
+  "drive_first"`, both the live-ad path and the sheet path first look for a file in
+  the client's Drive folder whose name matches the **ad name**
+  (`P014_UGC_01_02_Lidia.mp4` ↔ the ad of that name; the ad's market/objective
+  prefix is tolerated). Ambiguous matches fail closed — analysing the wrong
+  creative is worse than analysing none.
+- **Graph API (fallback).** Used when Drive has no confident match. On accounts
+  whose videos are **Page-owned** it returns `(#10) Application does not have
+  permission` for every asset, so it cannot be relied on.
+
+**Images are unaffected** — they come from the ad account and work fine. This is a
+video-only concern.
+
+**LeadGenCo is `drive_first`.** Its live-ad videos are Page-owned, so before Drive the
+live-ad path produced nothing but `(#10)` warnings. With Drive wired it returns
+full-resolution frames (verified 2026-08-18: 4 ads → 16 JPEG frames at 1080×1920,
+zero warnings).
+
+Do not treat a Drive miss as an error. The folder is a young workflow and does not
+hold the whole back catalogue, so older ads fall through to the Graph API and may
+genuinely have no retrievable video. Report that plainly and analyse on metrics and
+copy alone — **never describe a video you could not decode.**
+
+Do not rely on the sheet's stored `asset_url`: for LeadGenCo those cells hold expired
+Meta CDN links, and the sheet is not kept current.
 
 ## Hard Rules
 

@@ -27,7 +27,7 @@ Book a call: [ferrerponseti.com/marketing-engineer](https://ferrerponseti.com/ma
 
 ## What's inside
 
-### `skills/` — 34 skills
+### `skills/` — 67 skills
 
 **Paid ads — Google**
 - `google-ads-deep-audit` — 50-check systematic review of a Google Ads account
@@ -36,11 +36,27 @@ Book a call: [ferrerponseti.com/marketing-engineer](https://ferrerponseti.com/ma
 - `google-ads-negative-keyword-builder` — mine search terms for negatives
 - `google-ads-cannibalization-check` — find keywords competing across campaigns
 - `google-ads-dayparting-analysis` — hour-of-day / day-of-week bid recommendations
+- `google-ads` — entry point: quick snapshot, then routes to the deep audit agent
+- `google-ads-framework` — shared rules every Google Ads analysis/proposal follows (CRM as source of truth, data minimums, action boundary)
+- `google-ads-account-review` — recurring account review on a fixed evidence path
+- `google-ads-search-terms` — weekly search-term review → numbered negative / keyword proposals
+- `google-ads-budget-pacing` — explain or adjust daily budget pacing against a monthly envelope
 
 **Paid ads — Meta**
 - `meta-ads-deep-audit` — 50-check Meta Ads account review
 - `meta-ads-dayparting-analysis` — Meta delivery hour analysis
 - `meta-ads-frequency-recommendations` — frequency caps + creative refresh signals
+- `meta-ads` — entry point: quick snapshot, then routes to the deep audit agent
+- `meta-ads-framework` — shared Meta rules + diagnostic engine (ships its own references and TS modules for creative fatigue / scaling)
+- `meta-ads-anomaly-diagnostic` — explain a known Meta performance shift
+- `meta-ads-setup-check` — pixel / CAPI / events / account setup check
+- `meta-account-review` — recurring review that posts numbered change proposals for approval
+- `meta-ads-change-proposal` — format a change proposal for operator approval
+- `meta-change-execution` — execute only the changes the operator approved
+
+**Paid ads — TikTok**
+- `tiktok-ads` — entry point: quick snapshot, then routes to the `audit-tiktok` agent
+- `tiktok-ads-deep-audit` — Events API, Spark Ads, hook strength, Smart+ campaigns
 
 **Paid ads — LinkedIn**
 - `linkedin-ads-deep-audit` — LinkedIn Ads account review
@@ -54,6 +70,19 @@ Book a call: [ferrerponseti.com/marketing-engineer](https://ferrerponseti.com/ma
 - `ab-test-design` — design statistically valid A/B tests
 - `ppc-math` — common PPC calculations (CPA, ROAS, LTV, target CPMs)
 - `competitor-teardown` — competitor ads + landing page teardown
+- `ad-change-approvals` — carry out ad-account changes approved in a Slack proposal thread
+- `gtm-implementation` — build, test and publish Google Tag Manager changes (Consent Mode v2, Enhanced Conversions, CAPI event_id) behind approval
+- `client-onboarding` — check a client's wiring (channels, brand terms, offline conversions)
+
+**Creative**
+- `creative-brief-builder` — ad-creative briefs grounded in scaling-map + asset data
+- `creative-generate` — turn briefs into finished ad images (image-gen + post-finish)
+- `paid-ad-creative` — static paid-social / display ad images, every variant in every format
+- `square-to-landscape-creative` — adapt 1:1 creatives to 1.91:1 with brand fidelity
+
+**Landing pages**
+- `landing-page-build` — hand-built headerless campaign landing page from a client brief
+- `lead-gen-landing` — lead-gen landings on Cloudflare: intake, drafts, CRM wiring, DNS, Turnstile
 
 **SEO**
 - `seo-technical-audit` — Core Web Vitals + crawlability technical audit
@@ -62,6 +91,17 @@ Book a call: [ferrerponseti.com/marketing-engineer](https://ferrerponseti.com/ma
 - `seo-local-audit` — local SEO + Google Business Profile audit
 - `seo-ai-search-readiness` — readiness for AI search (ChatGPT, Perplexity, Gemini)
 - `landing-page-audit` — conversion + on-page SEO landing page audit
+
+**GEO (AI search)**
+- `geo-technical-audit` — AI crawler access, robots.txt, llms.txt, rendering
+- `geo-content-optimization` — make content citable by AI Overviews / ChatGPT / Perplexity
+- `geo-measurement` — measure AI-search visibility and referrals
+
+**Content**
+- `seo-blog-writing` — publishable SEO articles for the 2026 Google algorithm (EN / ES / CA)
+- `linkedin-post-writing` — LinkedIn posts for the 2026 360Brew algorithm
+- `news-digest` — turn industry news into structured raw material for posts
+- `anti-slop` — detect and strip AI-generated fluff
 
 **Google Search Console**
 - `gsc-weekly-report` — weekly GSC performance report
@@ -78,13 +118,16 @@ Book a call: [ferrerponseti.com/marketing-engineer](https://ferrerponseti.com/ma
 **Reporting + ops**
 - `dashboard-builder` — build a client dashboard snapshot
 - `memory-update` — maintain per-client memory (state + log files)
+- `db-spend-report` — ad spend by platform over a window from the dashboard snapshot DB
+- `db-funnel-pull` — lead funnel (leads → qualified → won) from the dashboard snapshot DB
+- `strict-mcp-pagination` — force complete pagination before analysing MCP data
 
-### `agents/` — 10 specialist agents
+### `agents/` — 11 specialist agents
 
 Sub-agents invokable from a skill or directly:
 `audit-budget`, `audit-compliance`, `audit-creative`, `audit-google`,
 `audit-hubspot`, `audit-linkedin`, `audit-meta`, `audit-seo`,
-`audit-tracking`, `business-analyst`.
+`audit-tiktok`, `audit-tracking`, `business-analyst`.
 
 ### `references/`
 
@@ -92,6 +135,9 @@ Shared reference docs the skills read for context:
 - `benchmarks-spain.md` — paid + organic benchmarks for the Spanish market
 - `compliance-eu-spain.md` — EU + Spain advertising compliance notes
 - `platform-specs.md` — current ad platform creative specs
+- `paid-media-diagnostics.md` — the core diagnostic engine (funnel rungs, gate order, statistical gates)
+- `meta-diagnostics.md` — Meta driver map, structure rules, dated platform facts
+- `creative-brief-rules.md` — rules for ad-creative briefs
 
 ### `scripts/seo/`
 
@@ -144,9 +190,18 @@ plumbing you'll swap for your own data layer.
 
 Originally these skills referenced specific agency clients. All client
 names have been replaced with placeholders (`ContentCo`, `LeadGenCo`,
-`SaaSCo`, `WellnessBrand`, `RetailCo`, `CamperCo`, `AviationCo`). The
-business-context examples are kept because they illustrate why severity
-weighting differs by sector — adapt them to your own clients.
+`SaaSCo`, `WellnessBrand`, `RetailCo`, `CamperCo`, `AviationCo`, `AutoCo`,
+`AudioCo`, `AgencyCo`), client product names with `Product A/B/C`, and the
+human approver with "the operator". The business-context examples are kept
+because they illustrate why severity weighting differs by sector — adapt
+them to your own clients.
+
+Some skills (`ad-change-approvals`, `google-ads-*` framework/review/pacing/
+search-terms, `meta-account-review`, `meta-ads-change-proposal`,
+`meta-change-execution`, `gtm-implementation`, `client-onboarding`) are
+written for an always-on "ops bot" that posts numbered proposals in a Slack
+approvals channel and only executes after the operator replies. Swap the
+Slack/approval plumbing for your own review loop if you run them differently.
 
 No credentials, API keys, OAuth tokens, internal URLs, or proprietary
 implementation code are included. The MCP server itself is not published.

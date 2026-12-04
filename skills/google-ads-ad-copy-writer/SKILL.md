@@ -78,8 +78,8 @@ Before writing:
 | Intent | Headline angle | Example pattern |
 |---|---|---|
 | Brand | Reassure + direct to action | "Oficial: [Brand] — Más Info Aquí" |
-| Non-brand / high-intent | Specific feature + CTA | "Hipoteca Inversa desde 3%" |
-| Comparison | Direct comparison + differentiator | "Más que una Hipoteca Inversa" |
+| Non-brand / high-intent | Specific feature + CTA | "[Producto] desde 3%" |
+| Comparison | Direct comparison + differentiator | "Más que un [producto de la competencia]" |
 | Informational | Answer the question | "¿Qué es la lead-product?" |
 | Competitor | Named alternative + advantage | "Alternativa a [Competitor]" |
 
