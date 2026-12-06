@@ -23,7 +23,7 @@ equivalent MCP, swap the tool calls for direct API calls, or use the
 SKILL.md files as prompt templates and feed data manually.
 
 **Want to know more about the MCP server, or have me set it up for you?**
-Book a call: [ferrerponseti.com/marketing-engineer](https://ferrerponseti.com/marketing-engineer/)
+Book a call: [ferrerponseti.com/](https://ferrerponseti.com/)
 
 ## What's inside
 
