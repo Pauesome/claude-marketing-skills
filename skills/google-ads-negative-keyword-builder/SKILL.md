@@ -79,11 +79,27 @@ wins (evaluated top-to-bottom).
 | **Competencia** | Contains a competitor brand from the brief | Add as Exact or Phrase depending on brief instructions |
 | **Gratis / DIY** | Contains "gratis", "gratuito", "free", "pirata", "torrent", "diy", "hazlo tú mismo" | Add as Phrase negative |
 | **Ubicación errónea** | Contains a location outside the client's geo scope (e.g. "mexico", "argentina", "usa" for a Spain-only client) | Add as Exact for place names |
-| **Wasted spend (no bucket match)** | Spend ≥ threshold, 0 conversions, doesn't fit above buckets | Add as Exact negative on the exact term |
-| **Low-confidence ambiguous** | Shared stem with converting query OR matches a word also in current keyword list | Flag for human review — do NOT auto-add |
+| **Wasted spend (no bucket match)** | Spend ≥ threshold, 0 conversions, doesn't fit above buckets | Consider an Exact negative, subject to the protection check below |
 
 Sector-specific overrides from brief take precedence (e.g. a legal
 client might WANT "gratis consulta" queries — don't block them).
+
+## Protection Check Before Export
+
+A theme gives you a candidate. Before adding it to an Editor export,
+compare its proposed match type and scope against every protected
+converting query in scope, plus queries the brief explicitly asks you
+to keep. Check active keywords for potential intent conflicts. A
+client-wide candidate needs protection data across all affected
+campaigns. If the data or scope is incomplete, keep the candidate in
+the manual review report.
+
+For example, a phrase negative of `"free"` would also block
+`free commercial fridge repair quote`. If the business offers a free
+quote and the query is protected, remove the phrase candidate from the
+export. Review narrower alternatives individually. See [Google's
+negative keyword match rules](https://support.google.com/google-ads/answer/2453972?hl=en) and the [fictional search-term
+report and worked answer](https://gist.github.com/rrishijain/8cfb960eb861f6baec0d71d05dae92da).
 
 ## Match Type Rules
 
@@ -155,5 +171,5 @@ Write to `./reports/<client_id>/<YYYY-MM-DD>-negatives/`:
   for challenger brands.
 - When `min_spend_threshold` excludes < 80% of terms, flag that the
   threshold is too loose for the account volume.
-- **Never recommend `broad match negative`** — Google deprecated best
-  practice for this; Phrase/Exact cover every real case.
+- This workflow uses Exact and Phrase negatives. Google Ads also
+  supports Broad negatives.
